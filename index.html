@@ -134,12 +134,15 @@ footer{max-width:760px;margin:22px auto 0;padding:16px 12px 24px;border-top:1px 
     <div class="g2">
       <div><label for="count">عدد الطالبات</label><input id="count" type="text" inputmode="numeric" autocomplete="off"></div>
       <div><label for="max">الدرجة النهائية للاختبار</label><input id="max" type="text" inputmode="decimal" autocomplete="off"></div>
-      <div><label for="teacher">اسم المعلمة</label><input id="teacher" type="text" autocomplete="off"></div>
     </div>
     <div style="margin-top:16px">
       <label for="ok">عدد الطالبات الحاصلات على نسبة الإتقان</label>
       <input id="ok" type="text" inputmode="numeric" autocomplete="off" placeholder="أدخلي عددًا صحيحًا، دون درجات فردية">
       <div id="msg" class="err-m hidden"></div>
+    </div>
+    <div style="margin-top:14px">
+      <label for="teacher">اسم المعلمة</label>
+      <input id="teacher" type="text" autocomplete="off">
     </div>
     <div class="crit">
       <span class="ic"><svg class="i"><use href="#target"/></svg></span>
@@ -151,7 +154,7 @@ footer{max-width:760px;margin:22px auto 0;padding:16px 12px 24px;border-top:1px 
   </section>
 
   <section class="card">
-    <div class="sh"><span class="ic"><svg class="i"><use href="#users"/></svg></span><div class="grow"><h2>نسبة الإتقان</h2><small>تُحسب تلقائيًا من عدد المتقنات وعدد طالبات الشعبة</small></div><span class="badge">النسبة محسوبة تلقائيًا</span></div>
+    <div class="sh"><span class="ic"><svg class="i"><use href="#users"/></svg></span><div class="grow"><h2>نسبة الإتقان</h2><small>تظهر بعد الضغط على زر «احسب نسبة الإتقان»</small></div><span class="badge">تظهر بعد الحساب</span></div>
     <div class="pbox" style="margin-top:0"><small>نسبة الإتقان</small><strong id="livePct">—</strong></div>
     <div class="btns">
       <button id="calc" class="p" type="button"><svg class="i"><use href="#calc"/></svg>احسب نسبة الإتقان</button>
@@ -222,8 +225,8 @@ footer{max-width:760px;margin:22px auto 0;padding:16px 12px 24px;border-top:1px 
     el.classList.remove('hidden');el.style.right=Math.min(100,Math.max(0,p))+'%';$('ptrT').textContent=pctTxt(p);
   }
   function showSummary(d){
-    if(!d){['rOk','rNo','rPct','vPct','vVerdict'].forEach(function(i){$(i).textContent='—'});setPtr(null);return}
-    $('rOk').textContent=ar(d.k);$('rNo').textContent=ar(d.c-d.k);$('rPct').textContent=pctTxt(d.p);
+    if(!d){['rOk','rNo','rPct','vPct','vVerdict','livePct'].forEach(function(i){$(i).textContent='—'});setPtr(null);return}
+    $('livePct').textContent=pctTxt(d.p);$('rOk').textContent=ar(d.k);$('rNo').textContent=ar(d.c-d.k);$('rPct').textContent=pctTxt(d.p);
     $('vPct').textContent=pctTxt(d.p);$('vVerdict').textContent=verdict(d.p);setPtr(d.p);
   }
   function live(){
@@ -234,20 +237,21 @@ footer{max-width:760px;margin:22px auto 0;padding:16px 12px 24px;border-top:1px 
     else if(!isNaN(d.k)&&!isNaN(d.c)&&d.k>d.c)err='عدد المتقنات لا يمكن أن يزيد على عدد طالبات الشعبة ('+ar(d.c)+').';
     $('ok').classList.toggle('err',!!err);
     msg.textContent=err;msg.classList.toggle('hidden',!err);
-    $('livePct').textContent=(!err&&!isNaN(d.k)&&!isNaN(d.c))?pctTxt(d.k/d.c*100):'—';
+    
   }
+  function note(t,el){var m=$('msg');m.textContent=t;m.classList.remove('hidden');try{el.focus()}catch(e){}}
   function stale(){last=null;showSummary(null)}
   function calc(quiet){
     live();var d=data();
-    if(isNaN(d.c)){if(!quiet){alert('أدخلي عدد طالبات الشعبة (عددًا صحيحًا من 1 فأكثر).');$('count').focus()}return false}
-    if(isNaN(d.k)||d.k>d.c){if(!quiet){alert('أدخلي عدد الطالبات المتقنات بشكل صحيح (من ٠ إلى '+ar(d.c)+').');$('ok').focus()}return false}
+    if(isNaN(d.c)){if(!quiet)note('أدخلي عدد طالبات الشعبة (عددًا صحيحًا من 1 فأكثر).',$('count'));return false}
+    if(isNaN(d.k)||d.k>d.c){if(!quiet)note('أدخلي عدد الطالبات المتقنات بشكل صحيح (من ٠ إلى '+ar(d.c)+').',$('ok'));return false}
     var p=d.k/d.c*100;
     last={subject:$('subject').value,grade:$('grade').value,sect:$('sect').value,teacher:$('teacher').value.trim(),c:d.c,m:d.m,k:d.k,p:p};
     showSummary(last);return true;
   }
   function row(a,b){return '<tr><th>'+a+'</th><td>'+b+'</td></tr>'}
   function esc(s){return String(s).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}
-  function report(){
+  function report(){if(last){last.subject=$('subject').value;last.grade=$('grade').value;last.sect=$('sect').value;last.teacher=$('teacher').value.trim()}
     var d=last, sect=d.sect==='all'?'جميع الشعب':(d.sect?ar(d.sect):'—');
     return '<div class="rh"><img alt="" src="'+LOGO+'"><h1>تقرير نسبة الإتقان للاختبار القصير</h1></div>'+
     '<h2>بيانات القياس</h2><table>'+row('المادة الدراسية',esc(d.subject)||'—')+row('الصف الدراسي',esc(d.grade)||'—')+row('الشعبة',sect)+
@@ -257,16 +261,21 @@ footer{max-width:760px;margin:22px auto 0;padding:16px 12px 24px;border-top:1px 
     '<div class="ft">إعداد: م.أ لغة إنجليزية خديجة الغيثي</div>';
   }
   function ready(){if(!calc(false))return false;return true}
-  function doPrint(){if(!ready())return;$('repPrint').innerHTML=report();window.print()}
+  function doPrint(){if(!ready())return;$('repPrint').innerHTML=report();try{window.print()}catch(e){}}
+  window.addEventListener('beforeprint',function(){$('repPrint').innerHTML=last?report():'<p>اضغطي «احسب نسبة الإتقان» أولًا ثم اطبعي التقرير.</p>'});
   function openPrev(){if(!ready())return;$('repPrev').innerHTML=report();$('modal').classList.remove('hidden')}
   function closePrev(){$('modal').classList.add('hidden')}
+  var clrT=null;
+  function disarm(){var b=$('clear');delete b.dataset.arm;b.lastChild.textContent='مسح البيانات';clearTimeout(clrT)}
   function clearAll(){
-    if(!confirm('سيتم مسح جميع البيانات وبدء حساب جديد. هل تريدين المتابعة؟'))return;
+    var b=$('clear');
+    if(!b.dataset.arm){b.dataset.arm='1';b.lastChild.textContent='اضغطي مرة أخرى للتأكيد';clrT=setTimeout(disarm,4000);return}
+    disarm();
     ['subject','grade','sect'].forEach(function(i){$(i).selectedIndex=0});
     ['count','max','teacher','ok'].forEach(function(i){$(i).value=''});
     stale();live();window.scrollTo({top:0,behavior:'smooth'});
   }
-  ['count','max','ok'].forEach(function(i){$(i).addEventListener('input',function(){stale();live();calc(true)})});
+  ['count','max','ok'].forEach(function(i){$(i).addEventListener('input',function(){stale();live()})});
   $('calc').addEventListener('click',function(){if(calc(false))$('rOk').scrollIntoView({behavior:'smooth',block:'center'})});
   $('print').addEventListener('click',doPrint);
   $('preview').addEventListener('click',openPrev);
@@ -274,10 +283,7 @@ footer{max-width:760px;margin:22px auto 0;padding:16px 12px 24px;border-top:1px 
   $('mClose').addEventListener('click',closePrev);
   $('modal').addEventListener('click',function(e){if(e.target===$('modal'))closePrev()});
   document.addEventListener('keydown',function(e){if(e.key==='Escape')closePrev()});
-  // القيم الافتراضية كما في التصميم المرجعي
-  $('subject').value='الرياضيات';$('grade').value='السابع';$('sect').value='4';
-  $('count').value='30';$('max').value='10';$('ok').value='18';$('teacher').value='Khadija Al-Ghaithi';
-  live();calc(true);
+  live();showSummary(null);
 })();
 </script>
 </body>
